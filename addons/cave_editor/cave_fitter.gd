@@ -129,9 +129,9 @@ func _step(to: Array, from: Array, rooms: Array) -> void:
 
 ## Puts all passages where they were, after what their rooms' moving does to their ends: Godot tells of that late.
 func put_back(states: Array, rooms: Array) -> void:
-	for room: CaveRoom in rooms:
-		if is_instance_valid(room) and room.is_inside_tree():
-			room.force_update_transform()
+	for room: Variant in rooms:  # a freed one cannot be told to a typed loop
+		if is_instance_valid(room) and (room as CaveRoom).is_inside_tree():
+			(room as CaveRoom).force_update_transform()
 	CavePassage.put_back(states)
 
 

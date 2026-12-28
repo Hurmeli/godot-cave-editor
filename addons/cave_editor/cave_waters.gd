@@ -23,11 +23,12 @@ const UPRIGHT: float = 0.35
 var undo: EditorUndoRedoManager
 ## The water whose height is being dragged, null for none.
 var dragged: CaveWater
-## Of each water: what it was, and the shapes round it, when it was last found (_own, LIVE.shapes_key).
-var _own_were: Dictionary[CaveWater, Array] = {}
-var _keys: Dictionary[CaveWater, int] = {}
+## Of each water: what it was, and the shapes round it, when it was last found (_own, LIVE.shapes_key). By its instance
+## id: a scene that is closed frees its waters, and a freed node can neither be erased here nor be told to a typed loop.
+var _own_were: Dictionary[int, Array] = {}
+var _keys: Dictionary[int, int] = {}
 ## The ones whose shapes have changed since: to what key, and when.
-var _changed: Dictionary[CaveWater, Array] = {}
+var _changed: Dictionary[int, Array] = {}
 var _next: int = 0
 var _is_new: bool = false
 ## Between these it is pulled (heights in the cave).
@@ -61,7 +62,8 @@ func follow(rock: CaveRock) -> bool:
 	if now < _next:
 		return false
 	for water: CaveWater in of(rock):
-		if not _own_were.has(water) or _own_were[water] == _own(water, rock):
+		var id: int = water.get_instance_id()
+		if not _own_were.has(id) or _own_were[id] == _own(water, rock):
 			continue
 		_look(water, rock, Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
 		_next = Time.get_ticks_msec() + (Time.get_ticks_msec() - now) * RESTS
@@ -72,25 +74,28 @@ func follow(rock: CaveRock) -> bool:
 ## Now and then: new ones, and those round which the shapes have changed. One at a time.
 func poll(rock: CaveRock) -> bool:
 	var now: int = Time.get_ticks_msec()
-	for water: CaveWater in _own_were.keys():
-		if not is_instance_valid(water) or not water.is_inside_tree():
+	if not is_instance_valid(dragged):
+		dragged = null  # its scene was closed meanwhile
+	for id: int in _own_were.keys():
+		if not is_instance_id_valid(id) or not (instance_from_id(id) as CaveWater).is_inside_tree():
 			for list: Dictionary in [_own_were, _keys, _changed]:
-				list.erase(water)
+				list.erase(id)
 	var held: bool = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	for water: CaveWater in of(rock):
 		var view: CaveWaterView = water.view()
-		if not _own_were.has(water) or view.fresh:
+		var id: int = water.get_instance_id()
+		if not _own_were.has(id) or view.fresh:
 			_look(water, rock)
 			return true
 		if view.found_dragged and not held:
 			_look(water, rock)
 			return true
 		var key: int = LIVE.shapes_key(rock, view.region)
-		if key == _keys[water]:
-			_changed.erase(water)
-		elif not _changed.has(water) or _changed[water][0] != key:
-			_changed[water] = [key, now]
-		elif now - int(_changed[water][1]) >= QUIET and not held:
+		if key == _keys[id]:
+			_changed.erase(id)
+		elif not _changed.has(id) or _changed[id][0] != key:
+			_changed[id] = [key, now]
+		elif now - int(_changed[id][1]) >= QUIET and not held:
 			view.bake = {}  # that was poured into other rock
 			_look(water, rock)
 			return true
@@ -100,9 +105,10 @@ func poll(rock: CaveRock) -> bool:
 func _look(water: CaveWater, rock: CaveRock, moving: bool = false) -> void:
 	water.view().look(water, moving)
 	water.view().fresh = false
-	_own_were[water] = _own(water, rock)
-	_keys[water] = LIVE.shapes_key(rock, water.view().region)
-	_changed.erase(water)
+	var id: int = water.get_instance_id()
+	_own_were[id] = _own(water, rock)
+	_keys[id] = LIVE.shapes_key(rock, water.view().region)
+	_changed.erase(id)
 
 
 ## The water standing at a place of the cave's, a hand's breadth over or under it or deeper; null if there is none.

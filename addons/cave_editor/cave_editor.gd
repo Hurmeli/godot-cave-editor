@@ -753,7 +753,7 @@ func forward_3d_force_draw_over_viewport(overlay: Control) -> void:
 		overlay.draw_string(font, at, _over.name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(LIT, 1.0))
 
 
-	var water: CaveWater = _waters.dragged
+	var water: CaveWater = _waters.dragged if is_instance_valid(_waters.dragged) else null
 	if water == null:
 		var selected: Array[Node] = EditorInterface.get_selection().get_selected_nodes()
 		water = selected[0] as CaveWater if selected.size() == 1 else null
@@ -801,15 +801,17 @@ func _would_pick(camera: Camera3D, at: Vector2) -> Node3D:
 	for off: Vector2 in [Vector2.ZERO, Vector2(2, 1), Vector2(-1, 2)]:  # a line right along an edge between triangles meets neither
 		if found.is_empty():
 			found = CavePick.under(_cave(), camera.project_ray_origin(at + off), camera.project_ray_normal(at + off))
-	return CavePick.next(found, _picked if _picked_at.distance_to(at) < CLICK_PIXELS else null)
+	return CavePick.next(found, _picked if is_instance_valid(_picked) and _picked_at.distance_to(at) < CLICK_PIXELS else null)
 
 
 ## Lights the shape a click would pick (null: none).
 func _light(shape: Node3D) -> void:
+	if not is_instance_valid(_over):
+		_over = null  # its scene was closed while it was lit
 	if shape == _over:
 		return
 	for one: Node3D in [_over, shape]:
-		if one != null and is_instance_valid(one):
+		if one != null:
 			for preview: MeshInstance3D in CavePick.previews_of(one):
 				preview.material_overlay = _lit if one == shape else null
 	_over = shape
