@@ -33,7 +33,8 @@ extends RefCounted
 ## of its own, with its navmesh. A cave placed in the world with a ground it owns
 ## (CaveRock.ground and ground_rect) has no flat ground: its mesh is the ground out to the
 ## rect's edge, its side vertices put on the ground there (onto_ground), and its ground cell
-## is only the block closing the rock underneath.
+## is only the block closing the rock underneath. Of a cave in somebody's terrain (CaveRock.terrain) only the
+## ground round its openings is kept (CaveTerrain.drop_ground), with links to the terrain's navmesh.
 ##
 ## Written to world/generated/caves/<cave>_cells/ (ignored by git): cube_<x>_<y>_<z>.scn,
 ## column_<x>_<z>.scn, ground.scn, daylight.scn (CaveDaylight), bounce.scn (CaveBounce), earth.scn (CaveEarth), skylights.scn (CaveSkylights) and index.tres (CaveCellIndex), which keeps what each
@@ -96,6 +97,7 @@ static func bake(rock: CaveRock, all: bool = false, out_dir: String = "",
 	# With a ground the cave owns (CaveRock.ground_rect), its mesh is the ground out to the
 	# rect's edge, where the terrain takes over: no flat slabs round it.
 	var owns_ground: bool = rock.ground.is_valid() and rock.ground_rect.has_area()
+	var lay: CaveTerrain = rock.lay
 	var grid: Array = CaveField.whole_grid(shapes, rock.cell_size, rock.ground, rock.ground_rect)  # prepares the shapes
 	var low: Vector3 = grid[0]
 	var whole: Vector3i = grid[1]
@@ -119,6 +121,8 @@ static func bake(rock: CaveRock, all: bool = false, out_dir: String = "",
 	CaveDressing.give_all(material, rock)
 	if out_dir != "":  # nobody gives a cave's copy in the world its materials when it is loaded
 		settings.append_array(CaveDressing.state(rock))
+	if lay != null:
+		lay.find_mouths(shapes, noise, amplitude)
 	var states: Array = _shape_states(rock, shapes)
 	var wardrobe: CaveDressing.Wardrobe = CaveDressing.of(shapes)
 
@@ -154,7 +158,7 @@ static func bake(rock: CaveRock, all: bool = false, out_dir: String = "",
 				var pad_box := AABB(low + Vector3(pad_lo) * cell, Vector3(pad_hi - pad_lo - Vector3i.ONE) * cell)
 				var file: String = "cube_%d_%d_%d" % [cx, cy, cz]
 				var path: String = "%s/%s.scn" % [dir, file]
-				var key: int = cube_key(settings, states, own_box, pad_box, region)
+				var key: int = cube_key(settings + [lay.key_of(pad_box)] if lay != null else settings, states, own_box, pad_box, region)
 				var same: bool = old != null and old.keys.get(file, 0) == key \
 						and (old.empty.has(file) or ResourceLoader.exists(path)) and FileAccess.file_exists(_air_path(dir, file))
 				if not same:
@@ -233,7 +237,7 @@ static func bake(rock: CaveRock, all: bool = false, out_dir: String = "",
 		faces[c] = _faces_of(scene)
 		if not kept_before:
 			_save(scene, path)
-		var surface: bool = own_box.end.y > SURFACE_FROM
+		var surface: bool = own_box.end.y > (SURFACE_FROM if lay == null else SURFACE_FROM + lay.lowest(own_box))
 		var radii: Vector2 = SURFACE_RADII if surface else inside_radii(rock)
 		index.add(path, own_box, surface, radii.x, radii.y)
 		var column := Vector2i(cx, cz)
@@ -346,9 +350,13 @@ static func bake(rock: CaveRock, all: bool = false, out_dir: String = "",
 		if not inner.encloses(Rect2(own.position.x, own.position.z, own.size.x, own.size.z)):
 			edge_keys.append(cube["key"])
 	var ground_key: int = hash([settings, region, rock.ground_extent, edge_keys, extra_key])
+	if lay != null:
+		ground_key = hash([ground_key, var_to_str(lay.links())])
 	index.keys["ground"] = ground_key
 	if old == null or old.keys.get("ground", 0) != ground_key or not ResourceLoader.exists(ground_path):
 		var ground: Node3D = _under(region, material) if owns_ground else _ground(rock, region, material, faces, ground_faces, nav_height)
+		if lay != null:
+			_link(ground, lay)
 		_save(ground, ground_path)
 		ground.free()
 		baked.append("ground")
@@ -428,6 +436,9 @@ static func bake(rock: CaveRock, all: bool = false, out_dir: String = "",
 		"sealed_air": [], "floating_rock": floating, "stones": stones, "seconds": seconds,
 		"cells": {"baked": baked, "kept": kept}, "cube_seconds": cube_seconds, "cube": CUBE, "starts": rock.starts(), "loose_dropped": loose,
 	})
+	if lay != null:
+		result["terrain"] = lay.said()
+		result["place"] = rock.global_transform
 	index.stats = result
 	var err: Error = ResourceSaver.save(index, index_file)
 	if err != OK:
@@ -523,6 +534,8 @@ static func _bake_cube(rock: CaveRock, field: CaveField, mesher: Callable, crisp
 	if rock.ground.is_valid() and rock.ground_rect.has_area():
 		var region_end: Vector3 = field.grid_origin + Vector3(whole - Vector3i.ONE) * field.cell
 		onto_ground(surface["vertices"], AABB(field.grid_origin, region_end - field.grid_origin), rock.ground, field.cell)
+	if rock.lay != null:
+		rock.lay.drop_ground(surface)
 	lap = _lap(seconds, "mesh", lap)
 	var sampled: int = (surface["indices"] as PackedInt32Array).size() / 3
 	var dark: Dictionary = _dark(field, whole, own_lo, own_hi)
@@ -825,6 +838,16 @@ static func _under(region: AABB, material: ShaderMaterial) -> Node3D:
 	dark_box.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(dark_box)
 	return root
+
+
+## The ways between a terrain's navmesh and the cave's (CaveTerrain.links).
+static func _link(root: Node3D, lay: CaveTerrain) -> void:
+	for ends: PackedVector3Array in lay.links():
+		var link := NavigationLink3D.new()
+		link.name = "FromTerrain%d" % root.get_child_count()
+		link.start_position = ends[0]
+		link.end_position = ends[1]
+		root.add_child(link)
 
 
 ## The ground cell: the slabs round the cave and the block under it with their dark

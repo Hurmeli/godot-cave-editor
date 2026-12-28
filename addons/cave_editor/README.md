@@ -11,7 +11,7 @@ It needs Godot 4.7 or 4.8 and the Forward+ renderer. A cave saved in 4.8 opens i
 
 ## Try an example
 
-1. Open `addons/cave_editor/examples/example_natural.tscn`. `example_cavern.tscn` is one large room with more in it, `example_built.tscn` a built place.
+1. Open `addons/cave_editor/examples/example_natural.tscn`. `example_cavern.tscn` is one large room with more in it, `example_built.tscn` a built place, `example_terrain.tscn` a cave in some hills (there click `Cave`, not the top node, and bake that).
 2. Click the top node of the scene, and press **Bake** at the top of the inspector. The editor stands still meanwhile, for a minute or two.
 3. Save (Ctrl+S) and press **F6**. You are at the way in.
 
@@ -65,7 +65,7 @@ All of these go under the top node:
 
 ## Use a cave in your game
 
-Put the cave's scene into your level: it shows its rock at the ground's height, with flat ground round it. Bakes are saved in `world/generated/caves/`. They need not be kept in version control, as they can be baked again, but the game needs them when it runs.
+Put the cave's scene into your level: it shows its rock at the ground's height, with flat ground round it. In hills, see the next section. Bakes are saved in `world/generated/caves/`. They need not be kept in version control, as they can be baked again, but the game needs them when it runs.
 
 - **Players** have to be in the group `players`. Water, lava and steam look for them there, and so do large caves baked in cells.
 - **Lava** calls `burn(seconds)` on whoever is in it, if they have it; water boiling beside lava calls `scald(health)` on players in the same way.
@@ -79,6 +79,44 @@ From a command line (all of them say at their top how to use them):
 godot --headless --path . -s res://addons/cave_editor/caves/bake_caves.gd -- my_cave
 godot --headless --path . -s res://addons/cave_editor/caves/check_caves.gd -- my_cave
 ```
+
+## Put a cave in your terrain
+
+There are two ways: have the cave baked onto your terrain, or bake it by itself and hide where the two meet. Either way you cut the hole in the terrain yourself, as every terrain does that differently.
+
+### Baked onto the terrain
+
+1. Put the cave's scene into your level, and move it until its way in runs into a slope. Wherever a passage breaks the surface there will be an opening. It can be turned round the vertical, but not tilted or scaled. Save the level.
+2. Click the cave in the level. Set **Terrain** to your terrain's node, and **Ground Material** to what the ground is of there.
+3. Press **Bake**. The rock now starts from the terrain's ground. If the cave does not come out anywhere, Output says so, and how deep its way in lies.
+4. An orange line round each opening shows where the terrain is in the way. Cut the hole along it with your terrain's tool, in what it collides with too. A little past the line does no harm: the cave has ground of its own for some metres round an opening, 5 cm under the terrain.
+5. If creatures are to find their way in, bake the terrain's navmesh with the hole in it. The cave brings links from its own navmesh to the terrain's.
+
+Bake again when you have moved the cave or changed the terrain near it; a hole that is there already does no harm. This bake belongs to the level; the cave's own scene keeps its own.
+
+The heights are read from the first of these that your terrain has:
+
+- `data.get_height(position)`, as Terrain3D has it. This follows its documentation, and has not been tried with Terrain3D itself yet.
+- `get_height(position)`, a function in your terrain's own script.
+- the meshes in it.
+- its collision.
+
+A terrain made by a script can cut the hole itself: `leaves_out(position)` on the cave says whether a place is in it, and the cave's signal `loaded` tells when there is a new bake. `examples/hills.gd` does both.
+
+Where the ground is steeper than about 40 degrees, the cave's part of it shows as rock.
+
+From a command line, name the level instead of the cave: `... bake_caves.gd -- res://my_level.tscn` bakes every cave in it that has a **Terrain**.
+
+### By hand
+
+If the terrain is nearly flat at the way in, or you want an outcrop of rock there anyway:
+
+1. Give the way in a rock to come out of: a room that stands on the ground, with **Fill** on, above the passage in the scene's tree. It should reach back to where the passage is about 2 m under the ground.
+2. Set **Ground Extent** on the cave's top node to 1, and bake.
+3. Put the cave into the level about 5 cm lower than the terrain is at the way in.
+4. Make the terrain level before the way in. Over the rest of the cave it has to be as high as there or higher, never lower.
+5. Cut the hole where the passage runs through the rock, in what the terrain collides with too, so that its edges are inside the rock.
+6. Set **Ground Material** to what the terrain is of, and cover the seam with stones or plants.
 
 ## Good to know
 

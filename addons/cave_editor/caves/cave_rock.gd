@@ -30,6 +30,16 @@ enum Style { ROUGH, GRANITE, SHARP }
 @export var min_wall: float = 2.0
 ## Flat ground reaches this far out from the baked area on every side, in metres.
 @export var ground_extent: float = 100.0
+## Where the cave stands in a level: the level's terrain (its node). Bake then has the rock start from the terrain's
+## ground instead of flat ground, so a passage that breaks the surface opens there, and the line round each opening
+## shows where to cut the hole in the terrain (CaveTerrain). Such a bake is this level's own, and is to be done again
+## when the cave is moved or the terrain changes. Empty: the cave brings flat ground along.
+@export_node_path("Node3D") var terrain: NodePath:
+	set(value):
+		var other: bool = value != terrain
+		terrain = value
+		if other and is_node_ready() and not is_part():
+			_load_baked()
 ## Bakes the cave in cubes of rock streamed in round the players (CaveCellBaker), for
 ## caves too large to bake or load in one go; Bake then bakes only the cubes whose shapes
 ## changed. Off: one scene for the whole cave (CaveBaker). A trial.
@@ -89,6 +99,12 @@ var ground: Callable = Callable()
 ## out to it on every side, its mesh is the ground there, and the terrain leaves it out.
 ## Not stored.
 var ground_rect: Rect2 = Rect2()
+## The terrain's ground, while it is baked onto it (terrain).
+var lay: CaveTerrain = null
+## The bake was loaded, or there is none: after it leaves_out() tells of this bake.
+signal loaded
+## A script that is about to bake sets it off: it knows that there is no bake yet.
+static var misses_bakes: bool = true
 
 ## A cave scene run on its own (F6 in the editor) opens the level CaveSettings.PLAY_LEVEL names, if any;
 ## this is the cave that is to load (it reads this once).
@@ -129,10 +145,28 @@ static func port_placement(target: Dictionary, port: Dictionary) -> Transform3D:
 	return Transform3D(basis, (target["position"] as Vector3) - basis * (port["position"] as Vector3))
 
 
-## Where this cave's bake is saved.
+## Where this cave's bake is saved: under its scene's name, and in a terrain under the level's and its node's too.
 func baked_path() -> String:
 	var source: String = scene_file_path if scene_file_path != "" else String(name)
-	return "%s/%s.scn" % [CaveSettings.of(CaveSettings.BAKES), source.get_file().get_basename()]
+	var called: String = source.get_file().get_basename()
+	if on_terrain():
+		called += "_at_%s_%s" % [owner.scene_file_path.get_file().get_basename() if owner != null else "level", String(name).validate_filename()]
+	return "%s/%s.scn" % [CaveSettings.of(CaveSettings.BAKES), called]
+
+
+## Does it stand in a level's terrain?
+func on_terrain() -> bool:
+	return not terrain.is_empty() and not is_part()
+
+
+## Is it baked in cells? In a terrain always; without `cells` they are then all loaded at once.
+func in_cells() -> bool:
+	return cells or on_terrain()
+
+
+## Is a place in the world where the terrain is to have a hole for this cave (as it is baked)? For a terrain made by a script.
+func leaves_out(at: Vector3) -> bool:
+	return CaveTerrain.in_hole(bake_stats().get("terrain", {}), global_transform.affine_inverse() * at)
 
 
 ## Every shape under this node in tree order, with its transform in this node's space:
@@ -322,12 +356,52 @@ func _to_cave(node: Node) -> Transform3D:
 ## layout's quick checks are printed as warnings (CaveLayoutCheck.quick; Check layout
 ## adds the thin rock check, which the bake's own wall check stands for here).
 func bake() -> Dictionary:
+	if on_terrain():
+		return _bake_on_terrain()
 	if is_drawn():
 		_report_layout(CaveLayoutCheck.quick(self))
 		set_meta(&"cave", CaveMap.build(self))
 	var stats: Dictionary = CaveCellBaker.bake(self) if cells else CaveBaker.bake(self)
 	_load_baked()
 	return stats
+
+
+## Bakes it onto the terrain it stands in. Its map and its layout's check are its own scene's, over flat ground.
+func _bake_on_terrain() -> Dictionary:
+	var under: Node3D = get_node_or_null(terrain) as Node3D
+	var wrong: String = ""
+	if under == null:
+		wrong = "Terrain names no node that is there"
+	elif owner == null or owner.scene_file_path == "":
+		wrong = "Terrain is for a cave that was put in a level, and the level saved: the bake is named after it"
+	elif not global_transform.basis.is_equal_approx(Basis(Vector3.UP, global_transform.basis.get_euler().y)):
+		wrong = "in a terrain it can be turned round the vertical only, and not scaled"
+	if wrong == "":
+		lay = CaveTerrain.under(under, global_transform, shapes(), cell_size)
+		if lay == null:
+			wrong = "nothing of %s is over or under it that a height could be read from (CaveTerrain says from what)" % under.name
+	if wrong != "":
+		push_error("[cave bake] %s: %s" % [name, wrong])
+		return {}
+	ground = lay.height
+	ground_rect = lay.rect()
+	var stats: Dictionary = CaveCellBaker.bake(self)
+	if lay.mouths.is_empty():
+		push_warning("[cave bake] %s: it does not come out through the terrain anywhere%s" % [name, _short_of(lay)])
+	lay = null
+	ground = Callable()
+	ground_rect = Rect2()
+	_load_baked()
+	return stats
+
+
+## How far its way in is from the ground, in words, for a cave that does not come out.
+func _short_of(of: CaveTerrain) -> String:
+	var way: Variant = (get_meta(&"cave", {}) as Dictionary).get("entrance")
+	if not way is Vector3:
+		return ""
+	var under: float = of.height(way.x, way.z) - (way as Vector3).y
+	return ": its way in is %.1f m %s the ground" % [absf(under), "under" if under > 0.0 else "over"]
 
 
 ## Checks the layout of a drawn cave (CaveLayoutCheck.run) and prints what it finds:
@@ -365,16 +439,20 @@ func _load_baked() -> void:
 	if _baked != null:
 		_baked.queue_free()
 		_baked = null
-	var path: String = CaveCellBaker.index_path(self) if cells else baked_path()
+	var path: String = CaveCellBaker.index_path(self) if in_cells() else baked_path()
 	if not ResourceLoader.exists(path):
-		if not Engine.is_editor_hint():
+		if not Engine.is_editor_hint() and misses_bakes:
 			push_error("CaveRock %s: %s is missing; bake it (the Bake button at the top of its inspector, or bake_caves.gd)" % [name, path])
+		loaded.emit()
 		return
 	var index: CaveCellIndex = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE) as CaveCellIndex \
-			if cells else null
+			if in_cells() else null
+	if on_terrain() and not (index.stats.get("place", global_transform) as Transform3D).is_equal_approx(global_transform):
+		push_warning("CaveRock %s: it was moved after its bake, and does not fit the terrain here; bake it again" % name)
 	# Read anew, and not into what was loaded before: a MultiMesh in use does not take that (the stones').
-	if cells and Engine.is_editor_hint():
-		# The editor shows every cell (the CaveStreamer does not run in the editor).
+	if in_cells() and (Engine.is_editor_hint() or not cells):
+		# The editor shows every cell (the CaveStreamer does not run in the editor), and so does the game if nobody asked
+		# for streaming (a cave baked in cells only because it stands in a terrain).
 		_baked = Node3D.new()
 		_baked.name = "Cells"
 		_baked.set_meta(&"bake", index.stats)
@@ -402,6 +480,30 @@ func _load_baked() -> void:
 	_show_bake()
 	if Engine.is_editor_hint():
 		_show_poured()
+		_show_hole()
+	loaded.emit()
+
+
+## A line round each hole that is to be cut in the terrain, seen through everything (editor only).
+func _show_hole() -> void:
+	var edge: PackedVector3Array = (bake_stats().get("terrain", {}) as Dictionary).get("lines", PackedVector3Array())
+	if edge.is_empty():
+		return
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = edge
+	var line := ArrayMesh.new()
+	line.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arrays)
+	var look := StandardMaterial3D.new()
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.albedo_color = Color(1.0, 0.45, 0.1)
+	look.no_depth_test = true
+	line.surface_set_material(0, look)
+	var view := MeshInstance3D.new()
+	view.name = "HoleInTerrain"
+	view.mesh = line
+	view.position.y = 0.1
+	_baked.add_child(view)
 
 
 ## Hands each CaveWater what the bake poured of it, for the editor to show (CaveWaterView).
@@ -424,7 +526,7 @@ func _show_poured() -> void:
 ## Gives what is loaded of the bake the materials as they are now.
 func _dress() -> void:
 	if _baked != null:
-		for part: Node in ([_baked] if not (_baked is CaveStreamer or cells) else _baked.get_children()):
+		for part: Node in ([_baked] if not (_baked is CaveStreamer or in_cells()) else _baked.get_children()):
 			CaveDressing.dress(part, self)
 
 

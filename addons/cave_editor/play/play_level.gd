@@ -1,7 +1,8 @@
 extends Node3D
 ## A small level to walk through a cave in: a sky, a sun, and somebody who walks (walker.gd says with which
 ## keys). A cave scene run on its own (F6) opens in it, unless the project names a level of its own
-## (CaveSettings.PLAY_LEVEL). Run itself, it takes `cave`; from a command line, `-- --cave <name>`.
+## (CaveSettings.PLAY_LEVEL). Run itself, it takes `cave`; from a command line, `-- --cave <name>`. A level made from it
+## in which a cave already stands (examples/example_terrain.tscn) has that one, and begins at its Marker3D "Start".
 
 const Walker := preload("res://addons/cave_editor/play/walker.gd")
 const KEYS: String = "Mouse: look     W A S D: walk     Shift: run     Space: jump     L: lamp\nF: fly (Space: up, Ctrl: down)     R: start again     Esc: free the mouse"
@@ -27,6 +28,10 @@ var _until: float = 0.0
 
 
 func _ready() -> void:
+	for node: Node in get_children():
+		if node is CaveRock:
+			_walk_in(node)
+			return
 	var asked: PackedStringArray = OS.get_cmdline_user_args()
 	var at: int = asked.find("--cave")
 	if CaveRock.play_next != "":
@@ -43,16 +48,44 @@ func _ready() -> void:
 		made.free()
 		tell("%s is no cave: its root has to be a CaveRock." % cave, INF)
 		return
-	if not ResourceLoader.exists(CaveCellBaker.index_path(rock) if rock.cells else rock.baked_path()):
-		tell("%s has not been baked yet. Stop this (F8), select its root, press Bake at the top of the inspector, save (Ctrl+S) and run it again." % rock.name, INF)
+	if not _is_baked():
 		rock.free()
 		return
-	walker = Walker.new()
-	walker.name = "Walker"
-	walker.told.connect(tell)
+	_make_walker()
 	_place_walker()
 	add_child(walker)  # before the rock: its cells load round whoever is there
 	add_child(rock)
+	_begin()
+
+
+## A cave that stands in this level already.
+func _walk_in(cave_here: CaveRock) -> void:
+	rock = cave_here
+	if not _is_baked():
+		return
+	_make_walker()
+	_place_walker()
+	var here := get_node_or_null(^"Start") as Marker3D
+	walker.start = here.global_position if here != null else rock.global_transform * walker.start
+	walker.start_turn = here.global_rotation.y if here != null else walker.start_turn + rock.global_rotation.y
+	add_child(walker)
+	_begin()
+
+
+func _is_baked() -> bool:
+	if ResourceLoader.exists(CaveCellBaker.index_path(rock) if rock.in_cells() else rock.baked_path()):
+		return true
+	tell("%s has not been baked yet. Stop this (F8), select %s, press Bake at the top of the inspector, save (Ctrl+S) and run it again." % [rock.name, "it" if rock.on_terrain() else "its root"], INF)
+	return false
+
+
+func _make_walker() -> void:
+	walker = Walker.new()
+	walker.name = "Walker"
+	walker.told.connect(tell)
+
+
+func _begin() -> void:
 	walker.restart()
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
