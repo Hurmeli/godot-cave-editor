@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dxygk53qvvrx0"
+path="res://.godot/imported/ripples.glsl-3d7144f0355c769c493959985f0a724a.res"
+
+[deps]
+
+source_file="res://addons/cave_editor/water/ripples.glsl"
+dest_files=["res://.godot/imported/ripples.glsl-3d7144f0355c769c493959985f0a724a.res"]
+
+[params]
+

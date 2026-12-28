@@ -1,0 +1,237 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/cave_editor/caves/cave_rock.gd" id="1_ghref"]
+[ext_resource type="Script" path="res://addons/cave_editor/caves/cave_room.gd" id="2_teh0q"]
+[ext_resource type="Script" path="res://addons/cave_editor/caves/cave_pillar.gd" id="3_kqwvj"]
+[ext_resource type="Script" path="res://addons/cave_editor/caves/cave_channel.gd" id="4_vdsfh"]
+[ext_resource type="Script" path="res://addons/cave_editor/caves/cave_passage.gd" id="5_b5372"]
+[ext_resource type="Script" path="res://addons/cave_editor/caves/cave_water.gd" id="6_6v2u3"]
+[ext_resource type="Script" path="res://addons/cave_editor/caves/cave_river.gd" id="7_rvoa2"]
+[ext_resource type="Script" path="res://addons/cave_editor/caves/cave_crystal.gd" id="8_smak8"]
+
+[sub_resource type="Curve3D" id="Curve3D_iumui"]
+closed = true
+_data = {
+"points": PackedVector3Array(0.33333334, 0, 3, -0.33333334, 0, -3, -12, 0, 1, -2.8333333, 0, 1.8333334, 2.8333333, 0, -1.8333334, -7, 0, -9, -3.1666667, 0, -1.1666666, 3.1666667, 0, 1.1666666, 5, 0, -10, -0.5, 0, -3.1666667, 0.5, 0, 3.1666667, 12, 0, -2, 2.8333333, 0, -1.8333334, -2.8333333, 0, 1.8333334, 8, 0, 9, 3.3333333, 0, 1.3333334, -3.3333333, 0, -1.3333334, -5, 0, 9),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
+
+[sub_resource type="Curve3D" id="Curve3D_difpt"]
+_data = {
+"points": PackedVector3Array(1.1666666, 0, 0.6666667, -1.1666666, 0, -0.6666667, 12, 0, 5, 1.8333334, 0, 1.5, -1.8333334, 0, -1.5, 5, 0, 1, 1.5, 0, 2.1666667, -1.5, 0, -2.1666667, 1, 0, -4, 0.8333333, 0, 1.3333334, -0.8333333, 0, -1.3333334, -4, 0, -12),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Curve3D_r0n8c"]
+closed = true
+_data = {
+"points": PackedVector3Array(0.16666667, 0, 2.6666667, -0.16666667, 0, -2.6666667, -10, 0, 0, -2.3333333, 0, 1.3333334, 2.3333333, 0, -1.3333334, -6, 0, -8, -2.6666667, 0, -1.1666666, 2.6666667, 0, 1.1666666, 4, 0, -8, -0.33333334, 0, -2.6666667, 0.33333334, 0, 2.6666667, 10, 0, -1, 2.5, 0, -1.5, -2.5, 0, 1.5, 6, 0, 8, 2.6666667, 0, 1.3333334, -2.6666667, 0, -1.3333334, -5, 0, 8),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
+
+[sub_resource type="Curve3D" id="Curve3D_urppg"]
+_data = {
+"points": PackedVector3Array(-0.14285715, 0.78571427, 2, 0.14285715, -0.78571427, -2, 0, 1, 4, 0.14285715, 1.7142857, 4.285714, -0.14285715, -1.7142857, -4.285714, 1, -4.5, -10, 0.14285715, 1.0714285, 3.4285715, -0.14285715, -1.0714285, -3.4285715, -1, -11, -26, -0.14285715, 0.14285715, 1.1428572, 0.14285715, -0.14285715, -1.1428572, 0, -12, -34),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Curve3D_vdbtr"]
+_data = {
+"points": PackedVector3Array(-1.1428572, 0.0571428, 0.5714286, 1.1428572, -0.0571428, -0.5714286, 8, -12, -41, -1.4285715, 0.19999994, 1.8571428, 1.4285715, -0.19999994, -1.8571428, 16, -12.4, -45, -1, 0.3428572, 2.142857, 1, -0.3428572, -2.142857, 18, -13.4, -54, -1.4285715, 0.22857149, 1.1428572, 1.4285715, -0.22857149, -1.1428572, 23, -14.8, -60, -0.71428573, 0.0285714, 0.2857143, 0.71428573, -0.0285714, -0.2857143, 28, -15, -62),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve3D" id="Curve3D_y4vbx"]
+_data = {
+"points": PackedVector3Array(0, -1.5, 0, 0, 1.5, 0, 36, -9, -63, 0, -1.5, 0, 0, 1.5, 0, 36, 1.5, -63),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_usl8x"]
+_data = {
+"points": PackedVector3Array(0.5714286, 0.17142855, -1, -0.5714286, -0.17142855, 1, 49, -10.6, -84, 1.1428572, 0.5714286, -1.8571428, -1.1428572, -0.5714286, 1.8571428, 45, -11.8, -77, 1.1428572, 0.65714276, -1.5, -1.1428572, -0.65714276, 1.5, 41, -14.6, -71, 0.5714286, 0.25714275, -0.64285713, -0.5714286, -0.25714275, 0.64285713, 37, -16.4, -66.5),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[node name="example_natural" type="Node3D" unique_id=1377181782]
+script = ExtResource("1_ghref")
+metadata/cave = {
+"deepest": 0,
+"entrance": Vector3(0, 1, 4),
+"pieces": [{
+"size": "",
+"type": "paint"
+}],
+"recipe": "paint",
+"rooms": [],
+"seed": 0,
+"spawn": Vector3(0, 1.1, 4),
+"spots": Array[Dictionary]([{
+"floor": Vector3(34.5, -16.99186, -62),
+"name": "spot 1"
+}, {
+"floor": Vector3(0, -12.129917, -40),
+"name": "spot 2"
+}]),
+"style": "rough",
+"teleport": Vector3(34.5, -16.99186, -62),
+"views": Array[Dictionary]([{
+"check": "",
+"eye": Vector3(33.57349, -15.29186, -60.22755),
+"floor": Vector3(34.5, -16.99186, -62),
+"name": "spot1",
+"target": Vector3(38.20603, -15.991859, -69.089806)
+}, {
+"check": "",
+"eye": Vector3(0, -10.429917, -38),
+"floor": Vector3(0, -12.129917, -40),
+"name": "spot2",
+"target": Vector3(0, -11.129917, -48)
+}, {
+"check": "",
+"eye": Vector3(0.794531, -4.9077406, -12.836016),
+"floor": Vector3(0.51578486, -6.5077405, -14.816496),
+"name": "way_in",
+"target": Vector3(-0.57330334, -8.363179, -22.129314)
+}, {
+"check": "",
+"eye": Vector3(17.093374, -11.487941, -49.63988),
+"floor": Vector3(17.417446, -13.087941, -51.61345),
+"name": "winding",
+"target": Vector3(21.220163, -13.192509, -58.33919)
+}, {
+"check": "",
+"eye": Vector3(36, -2.15, -63),
+"floor": Vector3(36, -3.7500002, -63),
+"name": "skylight",
+"target": Vector3(36, 2.7, -63)
+}, {
+"check": "",
+"eye": Vector3(44.61554, -11.173776, -76.333626),
+"floor": Vector3(43.520092, -12.773776, -74.66031),
+"name": "stream_bed",
+"target": Vector3(39.01857, -14.349903, -68.6835)
+}])
+}
+
+[node name="Hall" type="Path3D" parent="." unique_id=1070239499]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -12, -40)
+curve = SubResource("Curve3D_iumui")
+script = ExtResource("2_teh0q")
+height = 8.0
+roof = 1
+wall_height = 4.0
+corner = 3.0
+roughness = 0.9
+blend = 1.5
+unevenness = 2.0
+floor_swells = 0.4
+
+[node name="Pillar" type="Node3D" parent="Hall" unique_id=1844590744]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 1)
+script = ExtResource("3_kqwvj")
+width = 2.6
+length = 3.8
+
+[node name="DryBed" type="Path3D" parent="Hall" unique_id=1217499917]
+curve = SubResource("Curve3D_difpt")
+script = ExtResource("4_vdsfh")
+width = 5.0
+depth = 0.7
+
+[node name="PoolRoom" type="Path3D" parent="." unique_id=452064653]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, -15, -62)
+curve = SubResource("Curve3D_r0n8c")
+script = ExtResource("2_teh0q")
+height = 7.5
+roof = 1
+wall_height = 3.5
+corner = 3.0
+roughness = 0.8
+blend = 1.5
+unevenness = 1.5
+floor_middle = -2.0
+
+[node name="WayIn" type="Path3D" parent="." unique_id=1880134620]
+curve = SubResource("Curve3D_urppg")
+script = ExtResource("5_b5372")
+width = 4.0
+height = 4.0
+widths = PackedFloat32Array(4.4, 3.8, 3.8, 4.2)
+heights = PackedFloat32Array(3.6, 3.2, 3.2, 3.4)
+floors = PackedFloat32Array(0, 0, 0, 0)
+roofs = PackedFloat32Array(1, 1, 1, 1)
+roughness = 0.6
+blend = 1.2
+
+[node name="Winding" type="Path3D" parent="." unique_id=2089912363]
+curve = SubResource("Curve3D_vdbtr")
+script = ExtResource("5_b5372")
+width = 4.0
+height = 4.0
+widths = PackedFloat32Array(3.8, 3.4, 3.4, 3.6, 4)
+heights = PackedFloat32Array(3.2, 3, 3.6, 3, 3.2)
+floors = PackedFloat32Array(0, 0, 0.1, 0, 0)
+roofs = PackedFloat32Array(1, 1, 1, 1, 1)
+roughness = 0.6
+blend = 1.2
+
+[node name="Skylight" type="Path3D" parent="." unique_id=1866430864]
+curve = SubResource("Curve3D_y4vbx")
+script = ExtResource("5_b5372")
+width = 4.0
+height = 4.0
+widths = PackedFloat32Array(3.2, 3.8)
+heights = PackedFloat32Array(3.2, 3.8)
+floors = PackedFloat32Array(0, 0)
+roofs = PackedFloat32Array(1, 1)
+roughness = 0.5
+blend = 1.2
+
+[node name="Water" type="Node3D" parent="." unique_id=444529033]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, -15.6, -62)
+script = ExtResource("6_6v2u3")
+
+[node name="StreamBed" type="Path3D" parent="." unique_id=867287324]
+curve = SubResource("Curve3D_usl8x")
+script = ExtResource("5_b5372")
+width = 4.0
+height = 4.0
+widths = PackedFloat32Array(2.4, 2.6, 2.8, 3)
+heights = PackedFloat32Array(1.8, 2, 2.2, 2.6)
+floors = PackedFloat32Array(0.5, 0.5, 0.5, 0.5)
+roofs = PackedFloat32Array(1, 1, 1, 1)
+roughness = 0.5
+blend = 1.2
+
+[node name="Stream" type="Node3D" parent="." unique_id=677561672]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49, -10.200001, -84)
+script = ExtResource("7_rvoa2")
+bed = NodePath("../StreamBed")
+depth = 0.4
+levels = PackedFloat32Array()
+reach = 12.0
+
+[node name="Crystal1" type="Node3D" parent="." unique_id=2041073910]
+transform = Transform3D(0, -0.4982729, 0.8670202, 0.2873479, 0.83045477, 0.47725886, -0.95782626, 0.24913645, 0.14317767, 9, -10, -45)
+script = ExtResource("8_smak8")
+size = 1.1
+
+[node name="Crystal2" type="Node3D" parent="." unique_id=1362211310]
+transform = Transform3D(-0.099503726, 0.9534626, -0.28461924, -0.9950372, -0.095346265, 0.028461926, 0, 0.2860388, 0.9582181, -9, -9, -44)
+script = ExtResource("8_smak8")
+size = 0.8
+look_seed = 2
+
+[node name="Crystal3" type="Node3D" parent="." unique_id=724421805]
+transform = Transform3D(0, -0.78811044, 0.61553395, -0.76822126, 0.39405522, 0.50453603, -0.6401844, -0.47286627, -0.6054432, 41, -13, -58)
+script = ExtResource("8_smak8")
+size = 1.3
+look_seed = 3

@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://addons/cave_editor/materials/masonry/blocks.png" id="1_43n02"]
+[ext_resource type="Texture2D" path="res://addons/cave_editor/materials/masonry/blocks_normal.png" id="2_c8sdi"]
+
+[resource]
+albedo_texture = ExtResource("1_43n02")
+roughness = 0.95
+normal_enabled = true
+normal_texture = ExtResource("2_c8sdi")
+uv1_scale = Vector3(0.41666666, 0.41666666, 0.41666666)

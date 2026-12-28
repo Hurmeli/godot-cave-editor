@@ -1,0 +1,88 @@
+extends Node3D
+## A small level to walk through a cave in: a sky, a sun, and somebody who walks (walker.gd says with which
+## keys). A cave scene run on its own (F6) opens in it, unless the project names a level of its own
+## (CaveSettings.PLAY_LEVEL). Run itself, it takes `cave`; from a command line, `-- --cave <name>`.
+
+const Walker := preload("res://addons/cave_editor/play/walker.gd")
+const KEYS: String = "Mouse: look     W A S D: walk     Shift: run     Space: jump     L: lamp\nF: fly (Space: up, Ctrl: down)     R: start again     Esc: free the mouse"
+## The keys are shown so long (seconds), and what is told.
+const KEYS_SHOWN: float = 14.0
+const TOLD: float = 6.0
+## A cave without a map (one never baked, or without drawn shapes) is entered from over its middle.
+const NO_MAP := Vector3(0.0, 1.0, 0.0)
+## It looks to where the passage it begins in is so far on (metres).
+const LOOKS_ON: float = 12.0
+
+@export_file("*.tscn") var cave: String = ""
+
+var rock: CaveRock
+## Null: there is no cave to walk in.
+var walker: Walker
+
+@onready var _words: Label = $Words
+var _until: float = 0.0
+
+
+func _ready() -> void:
+	var asked: PackedStringArray = OS.get_cmdline_user_args()
+	var at: int = asked.find("--cave")
+	if CaveRock.play_next != "":
+		cave = CaveRock.play_next
+		CaveRock.play_next = ""
+	elif at >= 0 and at + 1 < asked.size():
+		cave = CaveFiles.path_of(asked[at + 1])
+	if cave == "" or not ResourceLoader.exists(cave):
+		tell("No cave here (%s). Open a cave scene and press F6." % ("none was named" if cave == "" else cave), INF)
+		return
+	var made: Node = (load(cave) as PackedScene).instantiate()
+	rock = made as CaveRock
+	if rock == null:
+		made.free()
+		tell("%s is no cave: its root has to be a CaveRock." % cave, INF)
+		return
+	if not ResourceLoader.exists(CaveCellBaker.index_path(rock) if rock.cells else rock.baked_path()):
+		tell("%s has not been baked yet. Stop this (F8), select its root, press Bake at the top of the inspector, save (Ctrl+S) and run it again." % rock.name, INF)
+		rock.free()
+		return
+	walker = Walker.new()
+	walker.name = "Walker"
+	walker.told.connect(tell)
+	_place_walker()
+	add_child(walker)  # before the rock: its cells load round whoever is there
+	add_child(rock)
+	walker.restart()
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	tell(KEYS, KEYS_SHOWN)
+
+
+## At the cave's way in (its map says where: CaveMap, made with each bake), looking along the passage there.
+func _place_walker() -> void:
+	var map: Dictionary = rock.get_meta(&"cave", {})
+	var starts: PackedVector3Array = rock.starts()
+	walker.start = map.get("spawn", NO_MAP if starts.is_empty() else starts[0])
+	var on: Vector3 = (map.get("teleport", walker.start) as Vector3) - walker.start
+	var nearest: float = INF
+	for passage: CavePassage in CaveMap.passages(rock):
+		var place: Transform3D = CaveMap.to_rock(passage, rock)
+		var far: float = passage.curve.get_baked_length()
+		for end: float in [0.0, far]:
+			var off: float = (place * passage.curve.sample_baked(end)).distance_to(walker.start)
+			if off < nearest:
+				nearest = off
+				on = place * passage.curve.sample_baked(absf(end - minf(LOOKS_ON, far))) - walker.start
+	if Vector2(on.x, on.z).length() > 0.5:
+		walker.start_turn = atan2(-on.x, -on.z)
+
+
+## Shows a line for so many seconds.
+func tell(what: String, seconds: float = TOLD) -> void:
+	_words.text = what
+	_words.modulate.a = 1.0
+	_until = seconds
+
+
+func _process(delta: float) -> void:
+	_until -= delta
+	if _until < 1.0:
+		_words.modulate.a = maxf(_until, 0.0)

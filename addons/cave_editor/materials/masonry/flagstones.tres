@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://addons/cave_editor/materials/masonry/flagstones.png" id="1_qs0sd"]
+[ext_resource type="Texture2D" path="res://addons/cave_editor/materials/masonry/flagstones_normal.png" id="2_tfyx5"]
+
+[resource]
+albedo_texture = ExtResource("1_qs0sd")
+roughness = 0.95
+normal_enabled = true
+normal_texture = ExtResource("2_tfyx5")
+uv1_scale = Vector3(0.41666666, 0.41666666, 0.41666666)
