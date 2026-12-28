@@ -98,14 +98,7 @@ func _origins_along(rock: CaveRock) -> CavePassage:
 func fit(rock: CaveRock, passage: CavePassage, step: float) -> String:
 	var before: Array = passage.shape_state()
 	var all: Array = CavePassage.all_states(rock)
-	var rooms: int = 0
-	for round_it: int in 2:  # the second end may have moved the point the first goes by
-		rooms = 0
-		for which: int in 2:
-			var state: Array = CaveFit.fitted(rock, passage, which, step)
-			rooms += 1 if not state.is_empty() else 0
-			_put(passage, state)
-	if rooms == 0:
+	if _fit_both(rock, passage, step) == 0:
 		return "%s has no end in a room, or near one's wall" % passage.name
 	if CaveFit.is_so(passage, before):
 		return "%s fits already" % passage.name
@@ -113,6 +106,33 @@ func fit(rock: CaveRock, passage: CavePassage, step: float) -> String:
 	_undo.create_action("Fit %s to its rooms" % passage.name, UndoRedo.MERGE_DISABLE, passage)
 	_step(CavePassage.all_states(rock), all, [])
 	return ""
+
+
+## Fits both ends of a passage; returns how many are in a room.
+func _fit_both(rock: CaveRock, passage: CavePassage, step: float) -> int:
+	var rooms: int = 0
+	for round_it: int in 2:  # the second end may have moved the point the first goes by
+		rooms = 0
+		for which: int in 2:
+			var state: Array = CaveFit.fitted(rock, passage, which, step)
+			rooms += 1 if not state.is_empty() else 0
+			_put(passage, state)
+	return rooms
+
+
+## Has a passage that was drawn on be as one is after the mouse has let go of it: its ends fitted, if that is on, and its
+## origin along with it. For undo see undo_step().
+func settle(rock: CaveRock, passage: CavePassage, step: float) -> void:
+	if on:
+		_fit_both(rock, passage, step)
+	passage.go_home()
+
+
+## An undo step for what has been done to a cave's passages (CavePassage.all_states).
+func undo_step(what: String, passage: CavePassage, to: Array, from: Array) -> void:
+	if _undo != null:
+		_undo.create_action(what, UndoRedo.MERGE_DISABLE, passage)
+		_step(to, from, [])
 
 
 func _put(passage: CavePassage, state: Array) -> void:

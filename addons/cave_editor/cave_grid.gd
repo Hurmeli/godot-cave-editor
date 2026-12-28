@@ -189,11 +189,11 @@ func draw(overlay: Control, camera: Camera3D, path: Path3D) -> void:
 			from[other] = floorf(box.position[other] / step) * step
 			var to: Vector3 = from
 			to[other] = ceilf(box.end[other] / step) * step
-			_line(overlay, camera, rock.global_transform * from, rock.global_transform * to)
+			line(overlay, camera, rock.global_transform * from, rock.global_transform * to, COLOR, 1.0)
 
 
 ## A line in the world, as far as it is before the camera.
-static func _line(overlay: Control, camera: Camera3D, from: Vector3, to: Vector3) -> void:
+static func line(overlay: Control, camera: Camera3D, from: Vector3, to: Vector3, color: Color, wide: float) -> void:
 	var near := Plane(-camera.global_basis.z, camera.global_position - camera.global_basis.z * (camera.near + 0.05))
 	var off := Vector2(near.distance_to(from), near.distance_to(to))
 	if maxf(off.x, off.y) <= 0.0:
@@ -204,4 +204,4 @@ static func _line(overlay: Control, camera: Camera3D, from: Vector3, to: Vector3
 			from = cut
 		else:
 			to = cut
-	overlay.draw_line(camera.unproject_position(from), camera.unproject_position(to), COLOR, 1.0)
+	overlay.draw_line(camera.unproject_position(from), camera.unproject_position(to), color, wide)

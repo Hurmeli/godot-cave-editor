@@ -42,6 +42,10 @@ extends Node
 ## under the mouse as it is drawn, if Godot finds nothing of its own there; a click again in the
 ## same place picks the one behind it. The one a click would pick is lit, with its name.
 ##
+## Room and Passage (in the toolbar while a cave is open; cave_adder.gd): with Room on, a click puts a new room there, as
+## deep as the one selected, and picks it. With Passage on, clicks draw one point by point: from a room, or from the ground
+## for a way in; a click in a room or on a passage ends it there, Esc anywhere. One undo step a click.
+##
 ## Pillars (the button in the toolbar and in the inspector, cave_inspector.gd, with a CaveRoom
 ## selected): while it is on (the 3D view says so; Esc ends it), each click on the
 ## room's floor leaves a pillar of rock standing there (CavePillar, a child of the room), no two
@@ -123,6 +127,10 @@ var _pillars: Button
 var _channels: Button
 var _shafts: Button
 var _water: Button
+## The buttons that add a room and a passage, and what they do (cave_adder.gd).
+var _add_room: Button
+var _add_passage: Button
+var _adder: RefCounted
 ## The waters of the cave (cave_waters.gd), and the bar for a selected CavePassage.
 var _waters: RefCounted
 var _passage_bar: HBoxContainer
@@ -289,6 +297,15 @@ func _enter_tree() -> void:
 	_stale_markers.watch.call_deferred()  # Godot's own toolbars are there by then
 	_grid = preload("res://addons/cave_editor/cave_grid.gd").new(plugin.get_undo_redo())
 	_grid_bar = HBoxContainer.new()
+	_add_room = _tool("Room", one_of, "Click in the 3D view to put a new room there, as deep as the one selected")
+	_grid_bar.add_child(_add_room)
+	_add_passage = _tool("Passage", one_of,
+			"Click in the 3D view along a new passage: from a room, or from the ground for a way in. A click in a room or on a passage ends it there, Esc anywhere")
+	_add_passage.toggled.connect(func(_on: bool) -> void:
+		var drawn: CavePassage = _adder.clear()
+		if drawn != null:
+			_pick.call_deferred(drawn))
+	_grid_bar.add_child(_add_passage)
 	_grid_on = CheckBox.new()
 	_grid_on.text = "Grid"
 	_grid_on.tooltip_text = "What you drag or put down goes by steps of so many metres: points, rooms, passages, pillars, sides. Widths and heights too, by a metre at most"
@@ -315,6 +332,7 @@ func _enter_tree() -> void:
 		_fitter.on = on
 		EditorInterface.get_editor_settings().set_project_metadata("cave_editor", "fit", on))
 	_grid_bar.add_child(_fit_on)
+	_adder = preload("res://addons/cave_editor/cave_adder.gd").new(plugin.get_undo_redo(), _fitter, _grid)
 	_inspector.set(&"fit", _fit)
 	_grid_bar.hide()
 	plugin.add_control_to_container(EditorPlugin.CONTAINER_SPATIAL_EDITOR_MENU, _grid_bar)
@@ -581,6 +599,13 @@ func _write_levels(river: CaveRiver) -> void:
 
 
 func _room_tool(text: String, one_of: ButtonGroup, tip: String) -> Button:
+	var button: Button = _tool(text, one_of, tip)
+	_room_bar.add_child(button)
+	return button
+
+
+## A button that says what a click in the 3D view does while it is on; one of them at a time.
+func _tool(text: String, one_of: ButtonGroup, tip: String) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.toggle_mode = true
@@ -591,7 +616,6 @@ func _room_tool(text: String, one_of: ButtonGroup, tip: String) -> Button:
 		update_overlays())
 	button.add_theme_color_override(&"font_pressed_color", CavePillar.PRESSED)
 	button.add_theme_color_override(&"font_hover_pressed_color", CavePillar.PRESSED)
-	_room_bar.add_child(button)
 	return button
 
 
@@ -691,6 +715,9 @@ func _live_tick() -> void:
 		update_overlays()
 	var drawn: bool = root != null and root.is_drawn()
 	_grid_bar.visible = root != null
+	if root == null:
+		_add_room.button_pressed = false
+		_add_passage.button_pressed = false
 	_live_bar.visible = drawn
 	if not drawn or not _live_on.button_pressed:
 		if _live.rock != null:
@@ -725,6 +752,13 @@ func forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
 
 ## What the room bar's button that is on does, for the 3D view; "" if none is.
 func _tool_hint() -> String:
+	if _add_room.button_pressed:
+		return "Click where the new room goes. Esc to leave it." if _cave() != null else ""
+	if _add_passage.button_pressed:
+		if _cave() == null:
+			return ""
+		return "Click along the passage; in a room it ends. Esc: done." if _adder.is_drawing(_cave()) \
+				else "Click in a room, or beside it for a way in. Esc: leave."
 	if _room == null or not is_instance_valid(_room):
 		return ""
 	if _pillars.button_pressed:
@@ -747,7 +781,11 @@ func forward_3d_force_draw_over_viewport(overlay: Control) -> void:
 		var at := Vector2((overlay.size.x - wide) * 0.5, 44.0)
 		overlay.draw_rect(Rect2(at + Vector2(-12, -size - 6), Vector2(wide + 24, size + 18)), Color(0, 0, 0, 0.7))
 		overlay.draw_string(font, at, hint, HORIZONTAL_ALIGNMENT_LEFT, -1, size, CavePillar.PRESSED)
-	elif _over != null and is_instance_valid(_over) and _mouse.is_finite():
+	if hint != "" and _add_room.button_pressed and _mouse.is_finite():
+		_adder.draw_room(overlay, EditorInterface.get_editor_viewport_3d(0).get_camera_3d(), _cave(), _mouse, _new_level())
+	elif hint != "" and _add_passage.button_pressed:
+		_adder.draw_passage(overlay, EditorInterface.get_editor_viewport_3d(0).get_camera_3d(), _cave(), _mouse)
+	elif hint == "" and _over != null and is_instance_valid(_over) and _mouse.is_finite():
 		var at: Vector2 = _mouse + Vector2(18, 6)
 		overlay.draw_string_outline(font, at, _over.name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 6, Color(0, 0, 0, 0.8))
 		overlay.draw_string(font, at, _over.name, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(LIT, 1.0))
@@ -926,9 +964,11 @@ func _take(camera: Camera3D, event: InputEvent) -> int:
 		if _waters.dragged != null:
 			_waters.give_up()
 			return EditorPlugin.AFTER_GUI_INPUT_STOP
-		for tool: Button in [_pillars, _channels, _shafts, _water]:
+		for tool: Button in [_pillars, _channels, _shafts, _water, _add_room, _add_passage]:
 			tool.button_pressed = false
 		return EditorPlugin.AFTER_GUI_INPUT_STOP
+	if _add_room.button_pressed or _add_passage.button_pressed:
+		return _add_shape(camera, event)
 	var left := event as InputEventMouseButton
 	if left != null and left.button_index == MOUSE_BUTTON_LEFT:
 		if left.pressed:
@@ -1009,6 +1049,40 @@ func _take(camera: Camera3D, event: InputEvent) -> int:
 			_apply(camera, motion.position)
 			return EditorPlugin.AFTER_GUI_INPUT_STOP
 	return EditorPlugin.AFTER_GUI_INPUT_PASS
+
+
+## How deep the Room button puts one.
+func _new_level() -> float:
+	var selected: Array[Node] = EditorInterface.get_selection().get_selected_nodes()
+	return _adder.level(_cave(), selected[0] if selected.size() == 1 else null)
+
+
+## The Room and Passage buttons' part of the mouse. The view is turned and moved as ever.
+func _add_shape(camera: Camera3D, event: InputEvent) -> int:
+	var motion := event as InputEventMouseMotion
+	if motion != null:
+		_mouse = motion.position if motion.button_mask == 0 else Vector2.INF
+		_mouse_camera = camera
+		update_overlays()
+	var click := event as InputEventMouseButton
+	if click == null or click.button_index != MOUSE_BUTTON_LEFT:
+		return EditorPlugin.AFTER_GUI_INPUT_PASS
+	if not click.pressed:
+		return EditorPlugin.AFTER_GUI_INPUT_STOP
+	var rock: CaveRock = _cave()
+	var from: Vector3 = camera.project_ray_origin(click.position)
+	var along: Vector3 = camera.project_ray_normal(click.position)
+	var met: Array = [_adder.on_level(rock, from, along, _new_level(), _grid.now()), null] if _add_room.button_pressed \
+			else _adder.next(rock, from, along)
+	if is_nan((met[0] as Vector3).x):
+		EditorInterface.get_editor_toaster().push_toast("Look down on the cave to put it there (7 on the number pad: from above)")
+	elif _add_room.button_pressed:
+		_pick.call_deferred(_adder.add_room(rock, met[0]))
+		_add_room.button_pressed = false
+	elif _adder.add_point(rock, met[0], met[1]):
+		_add_passage.button_pressed = false
+	update_overlays()
+	return EditorPlugin.AFTER_GUI_INPUT_STOP
 
 
 ## The Water button's part of the mouse: whether the event was for it.

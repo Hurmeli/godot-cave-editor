@@ -20,8 +20,8 @@ W A S D walks, Shift runs, Space jumps, L is the lamp, F flies through everythin
 ## Make a cave of your own
 
 1. **New scene.** Scene, New Scene, Other Node, `CaveRock`. Save it in `world/caves/` under a name no other cave has. Height 0 is the ground; the cave is what you carve under it.
-2. **A room.** Right-click the top node, Add Child Node, `CaveRoom`. Move it down with the move tool, to 10 m or so under the ground. Look from above (7 on the number pad), and with Godot's **Add Point** tool in the 3D view's toolbar click round its outline. Four or five points are enough.
-3. **A passage.** Add a `CavePassage` in the same way. Its points are the line along its floor: put the first one a metre over the ground (the way in) and the last one a metre or two inside the room. A slope of up to 1 in 3 is good to walk.
+2. **A room.** Look from above (7 on the number pad) and from further off (the mouse wheel), press **Room** in the 3D view's toolbar and click where it goes. The first one is 10 m under the ground, a later one as deep as the room selected; the move tool takes it up or down. Pull its outline's points where you want them; Godot's **Add Point** tool puts in more.
+3. **A passage.** Press **Passage** and click along it: first beside the rooms, for a way in from the ground, and last in the room, which ends it. It goes down as you draw, by a slope that is good to walk (up to 1 in 3 is). Between two rooms: click in the one, along the way if it is to bend, and in the other. **Esc** ends one that goes nowhere yet.
 4. **Bake**, save, F6.
 
 A click on a room or a passage in the 3D view selects it. Then:
