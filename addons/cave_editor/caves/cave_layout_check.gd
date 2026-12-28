@@ -277,14 +277,18 @@ static func thin_rock(rock: CaveRock, cell: float = CELL) -> Array[Dictionary]:
 	# shapes within GATHER of each other.
 	var kept: Array[Dictionary] = []
 	# A bridge, an arch or a column is thin rock on purpose: places in a passage's
-	# bridge rock are left out (so is thin rock right under a bridged tunnel's floor).
+	# bridge rock are left out (so is thin rock right under a bridged tunnel's floor), and those in a pillar.
 	var decks: Array[CavePassage.Deck] = []
+	var columns: Array[CavePillar] = []
 	for entry: Array in shapes:
 		if entry[0] is CavePassage.Deck:
 			decks.append(entry[0])
+		elif entry[0] is CavePillar:
+			columns.append(entry[0])
 	for place: Dictionary in CaveWallCheck.find_thin_rock(field, limit):
 		var at: Vector3 = place["position"]
-		if decks.any(func(deck: CavePassage.Deck) -> bool: return deck.distance(at, 0.0) < cell):
+		if decks.any(func(deck: CavePassage.Deck) -> bool: return deck.distance(at, 0.0) < cell) \
+				or columns.any(func(column: CavePillar) -> bool: return column.distance(at, 0.0) < cell):
 			continue
 		var between: String = " and ".join(_nearest_two(rock, shapes, at))
 		var same: Dictionary = {}

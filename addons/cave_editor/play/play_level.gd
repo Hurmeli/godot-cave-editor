@@ -10,6 +10,8 @@ const KEYS_SHOWN: float = 14.0
 const TOLD: float = 6.0
 ## A cave without a map (one never baked, or without drawn shapes) is entered from over its middle.
 const NO_MAP := Vector3(0.0, 1.0, 0.0)
+## What the sky gives under a hole in a cave's roof (CaveSkylights).
+const SKY_LIGHT := Color(0.66, 0.77, 0.95)
 ## It looks to where the passage it begins in is so far on (metres).
 const LOOKS_ON: float = 12.0
 
@@ -20,6 +22,7 @@ var rock: CaveRock
 var walker: Walker
 
 @onready var _words: Label = $Words
+@onready var _sun: DirectionalLight3D = $Sun
 var _until: float = 0.0
 
 
@@ -83,6 +86,7 @@ func tell(what: String, seconds: float = TOLD) -> void:
 
 
 func _process(delta: float) -> void:
+	get_tree().call_group(CaveSkylights.GROUP, &"shine", _sun.global_basis.z, _sun.light_energy, _sun.light_color, 1.0, SKY_LIGHT, delta)
 	_until -= delta
 	if _until < 1.0:
 		_words.modulate.a = maxf(_until, 0.0)

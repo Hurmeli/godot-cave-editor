@@ -1,6 +1,6 @@
 # Cave editor for Godot 4.7 and 4.8
 
-Draw a cave in the 3D view as rooms and passages, press Bake, and walk in it. Caves can be natural (rough rock) or built (straight walls, sharp corners, bricks), or both in one. The bake makes the rock, its collision, a navmesh, and pours water and lava.
+Draw a cave in the 3D view as rooms and passages, press Bake, and walk in it. The bake makes the rock, its collision, a navmesh, and pours water and lava. It is made for natural caves; rooms can be built ones too (straight walls, sharp corners, bricks), but see "Built rooms" below.
 
 It needs Godot 4.7 or 4.8 and the Forward+ renderer. A cave saved in 4.8 opens in 4.7 as well. MIT licence (`LICENSE`); the sounds have credits of their own (`sounds/CREDITS.md`).
 
@@ -11,8 +11,8 @@ It needs Godot 4.7 or 4.8 and the Forward+ renderer. A cave saved in 4.8 opens i
 
 ## Try an example
 
-1. Open `addons/cave_editor/examples/example_natural.tscn` (or `example_built.tscn`).
-2. Click the top node of the scene, and press **Bake** at the top of the inspector. The editor stands still for up to a minute.
+1. Open `addons/cave_editor/examples/example_natural.tscn`. `example_cavern.tscn` is one large room with more in it, `example_built.tscn` a built place.
+2. Click the top node of the scene, and press **Bake** at the top of the inspector. The editor stands still meanwhile, for a minute or two.
 3. Save (Ctrl+S) and press **F6**. You are at the way in.
 
 W A S D walks, Shift runs, Space jumps, L is the lamp, F flies through everything, R starts again, Esc frees the mouse. F8 stops.
@@ -48,6 +48,10 @@ A room that is moved takes the passages that end in it along. Shapes are applied
 **The layout check** in the 3D view's toolbar looks at the cave while you draw, and says where it is too steep, too narrow or not connected, or a wall too thin. Click it to have it all in the Output panel.
 
 **After a bake** the finished rock is shown over the drawing, and the ground with it. To see the drawing and the water from above again, click the top node and turn off **Show Bake**.
+
+## Built rooms
+
+**Form** Built gives a room or a passage straight walls and sharp corners, and its pillars and doorways can be of brick or blocks. This side is newer, a bit of an afterthought for now, and tested far less than the natural caves. It works, but a built place needs more work by hand to look really good, and not all of that can be done here yet: a pillar is of one material from its foot to its head, and textures cannot be lined up by hand (only their size changes, by **UV1 Scale** of the material).
 
 ## Other things to put in
 
